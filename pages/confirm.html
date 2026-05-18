@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confirm Email | Peak Society</title>
+  <link rel="icon" type="image/png" href="../assets/PS.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #000; color: #fff; font-family: 'DM Sans', sans-serif; }
+    .display { font-family: 'Bebas Neue', sans-serif; }
+    .mono { font-family: 'Space Mono', monospace; }
+    canvas { position: fixed; inset: 0; z-index: 0; }
+    .content { position: relative; z-index: 10; }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="content min-h-screen flex items-center justify-center p-6">
+    <div class="text-center max-w-md">
+      <!-- Icon -->
+      <div id="status-icon" class="w-20 h-20 rounded-full border border-white/20 flex items-center justify-center mx-auto mb-8" style="background:rgba(255,255,255,0.05);">
+        <svg class="w-9 h-9 animate-spin text-white/50" id="loading-icon" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <svg class="w-9 h-9 text-white hidden" id="success-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <svg class="w-9 h-9 text-red-400 hidden" id="error-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </div>
+
+      <div class="mono text-xs text-white/30 tracking-widest uppercase mb-3">PEAK SOCIETY · YTA</div>
+      <h1 class="display text-5xl mb-4" id="status-title">VERIFYING</h1>
+      <p class="text-white/50 leading-relaxed" id="status-message">Confirming your email address...</p>
+
+      <div id="action-btn" class="hidden mt-8">
+        <a href="/index.html" class="inline-block px-8 py-3 bg-white text-black rounded-lg display text-lg tracking-wider hover:opacity-90 transition-opacity">
+          CONTINUE TO SIGN IN
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/config/supabase.js"></script>
+  <script>
+    (async () => {
+      // Supabase handles the token from URL hash automatically
+      const { data: { session }, error } = await db.auth.getSession();
+
+      const title = document.getElementById('status-title');
+      const msg = document.getElementById('status-message');
+      const loadIcon = document.getElementById('loading-icon');
+      const successIcon = document.getElementById('success-icon');
+      const errorIcon = document.getElementById('error-icon');
+      const actionBtn = document.getElementById('action-btn');
+
+      await new Promise(r => setTimeout(r, 1200));
+
+      if (session && session.user.email_confirmed_at) {
+        title.textContent = 'CONFIRMED';
+        msg.textContent = 'Your email has been verified. You can now sign in and access your roadmap.';
+        loadIcon.classList.add('hidden');
+        successIcon.classList.remove('hidden');
+        actionBtn.classList.remove('hidden');
+
+        // Auto redirect after 3s
+        setTimeout(() => {
+          window.location.href = '/index.html';
+        }, 3000);
+      } else {
+        title.textContent = 'ERROR';
+        msg.textContent = 'This confirmation link is invalid or has expired. Please try registering again.';
+        loadIcon.classList.add('hidden');
+        errorIcon.classList.remove('hidden');
+        actionBtn.classList.remove('hidden');
+      }
+    })();
+
+    // Simple particle bg
+    const c = document.getElementById('bg');
+    const ctx = c.getContext('2d');
+    c.width = window.innerWidth; c.height = window.innerHeight;
+    const pts = Array.from({length:60},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*0.8+0.2,s:Math.random()*0.3+0.1}));
+    function draw() {
+      ctx.fillStyle='#000'; ctx.fillRect(0,0,c.width,c.height);
+      pts.forEach(p=>{
+        p.y -= p.s;
+        if(p.y < 0) {p.y = c.height; p.x = Math.random()*c.width;}
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>

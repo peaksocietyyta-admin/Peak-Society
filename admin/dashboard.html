@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Peak Society</title>
+  <link rel="icon" type="image/png" href="../assets/PS.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      --ps-accent: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #000; color: #fff; font-family: var(--font-body); min-height: 100vh; }
+
+    /* ---- Admin layout: sidebar + content ---- */
+    #admin-sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 220px;
+      background: rgba(5,5,5,0.95);
+      border-right: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    @media (max-width: 900px) {
+      #admin-sidebar { display: none; }
+      #admin-content { margin-left: 0 !important; }
+      #mobile-header { display: flex !important; }
+    }
+
+    #mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(0,0,0,0.95);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 0.75rem 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #admin-content {
+      margin-left: 220px;
+      min-height: 100vh;
+    }
+
+    .sidebar-section {
+      padding: 0.5rem 0.75rem;
+    }
+
+    .sidebar-label {
+      font-family: var(--font-mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.2);
+      padding: 0.6rem 0.75rem;
+      display: block;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      color: rgba(255,255,255,0.4);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      text-decoration: none;
+    }
+
+    .sidebar-item:hover {
+      color: rgba(255,255,255,0.8);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .sidebar-item.active {
+      color: #fff;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* ---- Main panels ---- */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .panel-header {
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    @media (max-width: 900px) {
+      .panel-header { padding: 1.5rem 1rem 1rem; }
+      .panel-inner { padding: 1rem !important; }
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 2.5rem;
+      line-height: 1;
+      margin-bottom: 0.25rem;
+    }
+
+    .panel-inner {
+      padding: 2rem 2.5rem;
+    }
+
+    /* ---- Cards ---- */
+    .admin-card {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1.5rem;
+      background: rgba(255,255,255,0.02);
+    }
+
+    .stat-card {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      background: rgba(255,255,255,0.02);
+    }
+
+    /* ---- Table ---- */
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .admin-table th {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .admin-table td {
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.7);
+      vertical-align: middle;
+    }
+
+    .admin-table tr:last-child td { border-bottom: none; }
+    .admin-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ---- Inputs ---- */
+    .ps-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .ps-input:focus { border-color: rgba(255,255,255,0.35); }
+    .ps-input::placeholder { color: rgba(255,255,255,0.2); }
+
+    select.ps-input option { background: #111; }
+
+    /* ---- Buttons ---- */
+    .btn-primary {
+      padding: 0.65rem 1.25rem;
+      background: var(--ps-accent);
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-ghost {
+      padding: 0.55rem 1rem;
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
+
+    .btn-danger {
+      padding: 0.55rem 1rem;
+      background: transparent;
+      color: rgba(255,100,100,0.6);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255,100,100,0.2);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-danger:hover { border-color: rgba(255,100,100,0.5); color: rgba(255,120,120,0.9); }
+
+    /* ---- Toggle switch ---- */
+    .toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      width: 44px; height: 24px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.2s;
+      position: relative;
+    }
+    .toggle input:checked + .toggle-track {
+      background: rgba(255,255,255,0.9);
+      border-color: rgba(255,255,255,0.9);
+    }
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      left: 3px; top: 3px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+      transition: transform 0.2s;
+    }
+    .toggle input:checked + .toggle-track::after {
+      transform: translateX(20px);
+      background: #000;
+    }
+
+    /* ---- Code pill ---- */
+    .code-pill {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.04);
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .code-pill:hover { border-color: rgba(255,255,255,0.4); }
+    .code-pill.used { opacity: 0.4; text-decoration: line-through; }
+
+    /* ---- Modal ---- */
+    .admin-modal {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .admin-modal.open { opacity: 1; pointer-events: all; }
+    .admin-modal-box {
+      background: #0a0a0a;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: scale(0.96);
+      transition: transform 0.2s;
+    }
+    .admin-modal.open .admin-modal-box { transform: scale(1); }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- Mobile header -->
+<div id="mobile-header">
+  <span style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;">ADMIN PANEL</span>
+  <button onclick="toggleMobileMenu()" style="color:rgba(255,255,255,0.5);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 10px;font-size:0.7rem;font-family:'Space Mono',monospace;">MENU</button>
+</div>
+
+<!-- ===== ADMIN SIDEBAR ===== -->
+<nav id="admin-sidebar">
+  <div style="padding:1.5rem 1rem 1rem;border-bottom:1px solid rgba(255,255,255,0.06);">
+    <p style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.05em;margin-bottom:2px;">PEAK SOCIETY</p>
+    <p style="font-family:'Space Mono',monospace;font-size:0.55rem;color:rgba(255,255,255,0.25);letter-spacing:0.15em;">ADMIN PANEL</p>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:0.75rem 0;">
+    <span class="sidebar-label">Overview</span>
+    <button class="sidebar-item active" id="nav-dashboard" onclick="showPanel('dashboard')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </button>
+
+    <span class="sidebar-label" style="margin-top:0.5rem;">Content</span>
+    <button class="sidebar-item" id="nav-videos" onclick="showPanel('videos')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg>
+      Video Guides
+    </button>
+
+    <span class="sidebar-label" style="margin-top:0.5rem;">Access</span>
+    <button class="sidebar-item" id="nav-codes" onclick="showPanel('codes')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+      Beta Codes
+    </button>
+    <button class="sidebar-item" id="nav-users" onclick="showPanel('users')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Users
+    </button>
+
+    <span class="sidebar-label" style="margin-top:0.5rem;">System</span>
+    <button class="sidebar-item" id="nav-settings" onclick="showPanel('settings')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Settings
+    </button>
+  </div>
+
+  <div style="padding:1rem;border-top:1px solid rgba(255,255,255,0.06);">
+    <a href="/pages/roadmap.html" class="sidebar-item" style="margin-bottom:4px;">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+      View Site
+    </a>
+    <button onclick="UI.confirm('Are you sure you want to log out?', Auth.logout)" class="sidebar-item" style="color:rgba(255,100,100,0.5);">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      Logout
+    </button>
+  </div>
+</nav>
+
+<!-- ===== ADMIN CONTENT ===== -->
+<div id="admin-content">
+
+  <!-- ===== DASHBOARD PANEL ===== -->
+  <div id="panel-dashboard" class="panel active">
+    <div class="panel-header">
+      <h1 class="panel-title">DASHBOARD</h1>
+      <p style="color:rgba(255,255,255,0.35);font-size:0.85rem;">Overview of your platform.</p>
+    </div>
+    <div class="panel-inner">
+      <!-- Stats grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" id="stats-grid">
+        <div class="stat-card"><div style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;">Total Users</div><div style="font-family:'Bebas Neue',sans-serif;font-size:2.5rem;line-height:1;" id="stat-users">—</div></div>
+        <div class="stat-card"><div style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;">Video Guides</div><div style="font-family:'Bebas Neue',sans-serif;font-size:2.5rem;line-height:1;" id="stat-videos">—</div></div>
+        <div class="stat-card"><div style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;">Codes Used</div><div style="font-family:'Bebas Neue',sans-serif;font-size:2.5rem;line-height:1;" id="stat-codes-used">—</div></div>
+        <div class="stat-card"><div style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px;">Completions</div><div style="font-family:'Bebas Neue',sans-serif;font-size:2.5rem;line-height:1;" id="stat-completions">—</div></div>
+      </div>
+
+      <!-- Site mode banner -->
+      <div class="admin-card mb-6" id="mode-banner">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <div style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:6px;">Current Site Mode</div>
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;line-height:1;" id="dash-mode-label">—</div>
+            <p class="text-white/40 text-sm mt-1" id="dash-mode-desc"></p>
+          </div>
+          <button class="btn-primary" onclick="showPanel('settings')" style="font-size:0.9rem;">CHANGE MODE</button>
+        </div>
+      </div>
+
+      <!-- Analytics Section -->
+      <div class="admin-card mb-6" id="analytics-section">
+        <h3 style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:1.5rem;">Drop-off Analysis</h3>
+        <div id="analytics-list" class="flex flex-col gap-4">
+          <div style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading analytics...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIDEOS PANEL ===== -->
+  <div id="panel-videos" class="panel">
+    <div class="panel-header">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 class="panel-title">VIDEO GUIDES</h1>
+          <p style="color:rgba(255,255,255,0.35);font-size:0.85rem;">Manage your roadmap content.</p>
+        </div>
+        <button class="btn-primary" onclick="openVideoModal()">+ ADD VIDEO</button>
+      </div>
+    </div>
+    <div class="panel-inner">
+      <div class="admin-card overflow-x-auto">
+        <table class="admin-table" id="videos-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Title</th>
+              <th>Level</th>
+              <th>Duration</th>
+              <th>Published</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="videos-tbody">
+            <tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BETA CODES PANEL ===== -->
+  <div id="panel-codes" class="panel">
+    <div class="panel-header">
+      <h1 class="panel-title">BETA CODES</h1>
+      <p style="color:rgba(255,255,255,0.35);font-size:0.85rem;">Generate and manage exclusive access codes.</p>
+    </div>
+    <div class="panel-inner">
+      <!-- Generate codes -->
+      <div class="admin-card mb-6">
+        <h3 style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:1rem;">Generate New Codes</h3>
+        <div class="flex flex-wrap gap-3 items-end">
+          <div style="flex:1;min-width:120px;">
+            <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.3);margin-bottom:6px;">Quantity</label>
+            <input type="number" id="code-count" class="ps-input" value="5" min="1" max="50" />
+          </div>
+          <div style="flex:2;min-width:180px;">
+            <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.3);margin-bottom:6px;">Label (optional)</label>
+            <input type="text" id="code-label" class="ps-input" placeholder="e.g. Batch 1, Friend invite" />
+          </div>
+          <button class="btn-primary" onclick="generateCodes()" id="gen-btn">GENERATE</button>
+        </div>
+
+        <!-- Newly generated codes preview -->
+        <div id="new-codes-preview" class="hidden mt-4">
+          <div style="font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:8px;">New Codes (click to copy)</div>
+          <div id="new-codes-list" class="flex flex-wrap gap-2"></div>
+          <button onclick="copyAllCodes()" class="btn-ghost mt-3">COPY ALL</button>
+        </div>
+      </div>
+
+      <!-- All codes table -->
+      <div class="admin-card overflow-x-auto">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Label</th>
+              <th>Status</th>
+              <th>Used By</th>
+              <th>Used At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="codes-tbody">
+            <tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== USERS PANEL ===== -->
+  <div id="panel-users" class="panel">
+    <div class="panel-header flex justify-between items-start">
+      <div>
+        <h1 class="panel-title">USERS</h1>
+        <p style="color:rgba(255,255,255,0.35);font-size:0.85rem;">Manage registered users.</p>
+      </div>
+      <button onclick="exportUsersCSV()" class="btn-primary" style="font-size:0.7rem; padding:0.5rem 1rem;">EXPORT CSV</button>
+    </div>
+    <div class="panel-inner">
+      <div class="admin-card overflow-x-auto">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Beta Code</th>
+              <th>Joined</th>
+              <th>Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody">
+            <tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SETTINGS PANEL ===== -->
+  <div id="panel-settings" class="panel">
+    <div class="panel-header">
+      <h1 class="panel-title">SETTINGS</h1>
+      <p style="color:rgba(255,255,255,0.35);font-size:0.85rem;">Control your platform.</p>
+    </div>
+    <div class="panel-inner max-w-2xl">
+
+      <!-- Site mode toggle -->
+      <div class="admin-card mb-6">
+        <h3 style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:1rem;">Site Access Mode</h3>
+
+        <div class="flex flex-col gap-3 mb-4">
+          <label class="flex items-start gap-3 p-4 rounded-xl border border-white/10 cursor-pointer hover:border-white/20 transition-all" id="mode-beta-card">
+            <input type="radio" name="site-mode" value="beta" id="mode-beta" class="mt-1 accent-white" />
+            <div>
+              <div class="font-medium mb-1">Beta Mode</div>
+              <p style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Users must enter an exclusive access code during registration. Perfect for a controlled launch.</p>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-4 rounded-xl border border-white/10 cursor-pointer hover:border-white/20 transition-all" id="mode-public-card">
+            <input type="radio" name="site-mode" value="public" id="mode-public" class="mt-1 accent-white" />
+            <div>
+              <div class="font-medium mb-1">Public Mode</div>
+              <p style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Anyone can register with just their email. No access code required.</p>
+            </div>
+          </label>
+        </div>
+
+        <button class="btn-primary" onclick="saveSiteMode()" id="save-mode-btn">SAVE CHANGES</button>
+      </div>
+
+      <!-- Maintenance & Branding -->
+      <div class="admin-card mb-6">
+        <h3 style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:1rem;">Platform Customization</h3>
+        
+        <div class="flex items-center justify-between mb-6 p-4 rounded-xl border border-white/10 bg-white/5">
+          <div>
+            <div class="font-medium mb-1 text-white">Maintenance Mode</div>
+            <p style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Lock the site for all non-admin users while upgrading the platform.</p>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="setting-maintenance" />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="mb-4">
+          <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.4);margin-bottom:6px;">Brand Accent Color</label>
+          <div class="flex items-center gap-3">
+            <input type="color" id="setting-accent" value="#ffffff" class="w-10 h-10 rounded border-none bg-transparent cursor-pointer" style="padding:0;" />
+            <span id="setting-accent-hex" style="font-family:'Space Mono',monospace;font-size:0.85rem;color:rgba(255,255,255,0.7);">#ffffff</span>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="saveGeneralSettings()" id="save-gen-btn">SAVE CHANGES</button>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="admin-card mb-6" style="border:1px solid rgba(255,100,100,0.2);background:rgba(255,100,100,0.02);">
+        <h3 style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,100,100,0.8);margin-bottom:1rem;">Danger Zone</h3>
+        
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <div class="font-medium mb-1 text-white">Clear Unused Beta Codes</div>
+              <p style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Deletes all generated beta codes that haven't been claimed yet.</p>
+            </div>
+            <button class="btn-danger" onclick="clearUnusedCodesBtn()">CLEAR CODES</button>
+          </div>
+          <div style="height:1px;background:rgba(255,100,100,0.1);"></div>
+          <div class="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <div class="font-medium mb-1 text-white">Reset All Progress</div>
+              <p style="font-size:0.8rem;color:rgba(255,255,255,0.4);">Deletes completion data for all users. Cannot be undone.</p>
+            </div>
+            <button class="btn-danger" onclick="resetAllProgressBtn()">RESET PROGRESS</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== VIDEO FORM MODAL ===== -->
+<div class="admin-modal" id="video-modal" onclick="closeVideoModal(event)">
+  <div class="admin-modal-box" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-6">
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;" id="video-modal-title">ADD VIDEO</h2>
+      <button onclick="closeVideoModal()" style="color:rgba(255,255,255,0.4);">✕</button>
+    </div>
+
+    <form onsubmit="saveVideo(event)" class="flex flex-col gap-4">
+      <input type="hidden" id="video-id" />
+      <input type="hidden" id="existing-video-thumb" />
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Level</label>
+          <select id="video-level" class="ps-input" required></select>
+        </div>
+        <div>
+          <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Step #</label>
+          <input type="number" id="video-step" class="ps-input" min="1" required />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Title</label>
+        <input type="text" id="video-title" class="ps-input" placeholder="e.g. Bypass CapCut Pro on PC" required />
+      </div>
+
+      <div>
+        <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Description (optional)</label>
+        <textarea id="video-desc" class="ps-input" rows="3" style="resize:vertical;" placeholder="Brief description of what this guide covers..."></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Video URL (YouTube or direct)</label>
+        <input type="url" id="video-url" class="ps-input" placeholder="https://www.youtube.com/watch?v=..." />
+      </div>
+
+      <div>
+        <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Custom Thumbnail File (optional)</label>
+        <input type="file" id="video-thumb" accept="image/*" class="ps-input" style="padding: 0.5rem;" />
+        <p id="video-thumb-preview" class="text-xs text-white/50 mt-1 truncate"></p>
+      </div>
+
+      <div>
+        <label class="block text-xs text-white/40 mb-2 font-mono uppercase tracking-wider">Duration (seconds, optional)</label>
+        <input type="number" id="video-duration" class="ps-input" placeholder="e.g. 720" min="0" />
+      </div>
+
+      <div class="flex items-center gap-3 pt-1">
+        <label class="toggle">
+          <input type="checkbox" id="video-published" checked />
+          <span class="toggle-track"></span>
+        </label>
+        <span style="font-size:0.85rem;color:rgba(255,255,255,0.6);">Published (visible to users)</span>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn-primary flex-1" id="save-video-btn">SAVE VIDEO</button>
+        <button type="button" onclick="closeVideoModal()" class="btn-ghost">CANCEL</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="../js/config/supabase.js"></script>
+<script src="../js/auth/auth.js"></script>
+<script src="../js/admin/admin.js"></script>
+<script src="../js/utils/ui.js"></script>
+
+<script>
+let levels = [];
+let generatedCodes = [];
+let editingVideoId = null;
+
+(async () => {
+  const auth = await Auth.requireAdmin();
+  if (!auth) return;
+
+  // Load initial data
+  await Promise.all([loadDashboard(), loadLevels()]);
+})();
+
+// ---- Navigation ----
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+
+  document.getElementById(`panel-${name}`).classList.add('active');
+  document.getElementById(`nav-${name}`)?.classList.add('active');
+
+  // Lazy load panel data
+  if (name === 'videos') loadVideos();
+  else if (name === 'codes') loadCodes();
+  else if (name === 'users') loadUsers();
+  else if (name === 'settings') loadSettings();
+}
+
+function toggleMobileMenu() {
+  const sidebar = document.getElementById('admin-sidebar');
+  sidebar.style.display = sidebar.style.display === 'flex' ? 'none' : 'flex';
+}
+
+// ---- Dashboard ----
+async function loadDashboard() {
+  const stats = await Admin.getDashboardStats();
+  document.getElementById('stat-users').textContent = stats.totalUsers;
+  document.getElementById('stat-videos').textContent = stats.totalVideos;
+  document.getElementById('stat-codes-used').textContent = `${stats.codesUsed}/${stats.totalCodes}`;
+  document.getElementById('stat-completions').textContent = stats.totalCompletions;
+
+  const mode = await Admin.getSiteMode();
+  document.getElementById('dash-mode-label').textContent = mode.toUpperCase();
+  document.getElementById('dash-mode-desc').textContent = mode === 'beta'
+    ? 'Users need an exclusive code to register.'
+    : 'Open registration — anyone can sign up.';
+
+  // Load analytics
+  const analytics = await Admin.getVideoAnalytics();
+  const analyticsList = document.getElementById('analytics-list');
+  
+  if (!analytics || analytics.length === 0) {
+    analyticsList.innerHTML = `<div style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">No video data available yet.</div>`;
+  } else {
+    analyticsList.innerHTML = analytics.map(v => {
+      const completionRate = v.views_count > 0 ? Math.round((v.completions_count / v.views_count) * 100) : 0;
+      return `
+      <div>
+        <div class="flex justify-between items-end mb-2">
+          <div>
+            <div style="font-family:'Space Mono',monospace;font-size:0.55rem;color:rgba(255,255,255,0.4);letter-spacing:0.1em;text-transform:uppercase;">Step ${v.step_number}</div>
+            <div style="font-size:0.85rem;color:#fff;margin-top:2px;">${v.title}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;line-height:1;color:${completionRate > 50 ? '#fff' : 'rgba(255,100,100,0.8)'}">${completionRate}%</div>
+            <div style="font-family:'Space Mono',monospace;font-size:0.55rem;color:rgba(255,255,255,0.3);text-transform:uppercase;">${v.completions_count} / ${v.views_count} completed</div>
+          </div>
+        </div>
+        <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;">
+          <div style="height:100%;width:${completionRate}%;background:${completionRate > 50 ? '#fff' : 'rgba(255,100,100,0.6)'};border-radius:2px;"></div>
+        </div>
+      </div>
+      `;
+    }).join('');
+  }
+}
+
+// ---- Levels ----
+async function loadLevels() {
+  levels = await Admin.getLevels();
+}
+
+// ---- Videos ----
+async function loadVideos() {
+  const tbody = document.getElementById('videos-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading...</td></tr>';
+
+  const videos = await Admin.getVideos();
+
+  if (!videos.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">No videos yet. Add your first guide!</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = videos.map(v => `
+    <tr>
+      <td style="font-family:'Space Mono',monospace;font-size:0.75rem;color:rgba(255,255,255,0.4);">Step ${v.step_number}</td>
+      <td style="font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${v.title}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:0.7rem;text-transform:capitalize;">${v.levels?.slug || '—'}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:0.7rem;">${v.duration_seconds ? formatDur(v.duration_seconds) : '—'}</td>
+      <td>
+        <label class="toggle">
+          <input type="checkbox" ${v.is_published ? 'checked' : ''} onchange="togglePublished('${v.id}', this.checked)" />
+          <span class="toggle-track"></span>
+        </label>
+      </td>
+      <td>
+        <div class="flex gap-2">
+          <button onclick="editVideo(${JSON.stringify(v).replace(/"/g, '&quot;')})" class="btn-ghost">EDIT</button>
+          <button onclick="deleteVideo('${v.id}', '${v.title.replace(/'/g,"\\'")}' )" class="btn-danger">DEL</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function formatDur(s) {
+  const m = Math.floor(s/60), sec = s%60;
+  return `${m}:${sec.toString().padStart(2,'0')}`;
+}
+
+async function togglePublished(id, val) {
+  const r = await Admin.toggleVideoPublished(id, val);
+  if (r.error) UI.toast(r.error, 'error');
+}
+
+// ---- Video modal ----
+function openVideoModal(data = null) {
+  editingVideoId = data?.id || null;
+  document.getElementById('video-modal-title').textContent = data ? 'EDIT VIDEO' : 'ADD VIDEO';
+
+  // Populate level select
+  const sel = document.getElementById('video-level');
+  sel.innerHTML = levels.map(l => `<option value="${l.id}">${l.title}</option>`).join('');
+
+  if (data) {
+    document.getElementById('video-id').value = data.id;
+    document.getElementById('video-level').value = data.level_id;
+    document.getElementById('video-step').value = data.step_number;
+    document.getElementById('video-title').value = data.title;
+    document.getElementById('video-desc').value = data.description || '';
+    document.getElementById('video-url').value = data.video_url || '';
+    document.getElementById('existing-video-thumb').value = data.thumbnail_url || '';
+    document.getElementById('video-thumb').value = '';
+    document.getElementById('video-thumb-preview').textContent = data.thumbnail_url ? 'Current: ' + data.thumbnail_url.split('/').pop() : '';
+    document.getElementById('video-duration').value = data.duration_seconds || '';
+    document.getElementById('video-published').checked = data.is_published;
+  } else {
+    document.getElementById('video-id').value = '';
+    document.getElementById('video-step').value = '';
+    document.getElementById('video-title').value = '';
+    document.getElementById('video-desc').value = '';
+    document.getElementById('video-url').value = '';
+    document.getElementById('existing-video-thumb').value = '';
+    document.getElementById('video-thumb').value = '';
+    document.getElementById('video-thumb-preview').textContent = '';
+    document.getElementById('video-duration').value = '';
+    document.getElementById('video-published').checked = true;
+  }
+
+  document.getElementById('video-modal').classList.add('open');
+}
+
+function closeVideoModal(e) {
+  if (e && e.target !== document.getElementById('video-modal')) return;
+  document.getElementById('video-modal').classList.remove('open');
+}
+
+function editVideo(data) {
+  openVideoModal(data);
+}
+
+async function saveVideo(e) {
+  e.preventDefault();
+  const btn = document.getElementById('save-video-btn');
+  UI.setLoading(btn, true, 'SAVING...');
+
+  const payload = {
+    level_id: document.getElementById('video-level').value,
+    step_number: parseInt(document.getElementById('video-step').value),
+    title: document.getElementById('video-title').value.trim(),
+    description: document.getElementById('video-desc').value.trim() || null,
+    video_url: document.getElementById('video-url').value.trim() || null,
+    duration_seconds: parseInt(document.getElementById('video-duration').value) || null,
+    is_published: document.getElementById('video-published').checked
+  };
+
+  const thumbFile = document.getElementById('video-thumb').files[0];
+  if (thumbFile) {
+    const uploadRes = await Admin.uploadThumbnail(thumbFile);
+    if (uploadRes.error) {
+      UI.toast('Thumbnail upload failed: ' + uploadRes.error, 'error');
+      UI.setLoading(btn, false, 'SAVE VIDEO');
+      return;
+    }
+    payload.thumbnail_url = uploadRes.url;
+  } else {
+    payload.thumbnail_url = document.getElementById('existing-video-thumb').value || null;
+  }
+
+  let result;
+  if (editingVideoId) {
+    result = await Admin.updateVideo(editingVideoId, payload);
+  } else {
+    result = await Admin.addVideo(payload);
+  }
+
+  UI.setLoading(btn, false, 'SAVE VIDEO');
+
+  if (result.error) {
+    UI.toast(result.error, 'error');
+    return;
+  }
+
+  UI.toast(editingVideoId ? 'Video updated!' : 'Video added!', 'success');
+  document.getElementById('video-modal').classList.remove('open');
+  loadVideos();
+}
+
+async function deleteVideo(id, title) {
+  UI.confirm(`Delete "${title}"? This cannot be undone.`, async () => {
+    const r = await Admin.deleteVideo(id);
+    if (r.error) { UI.toast(r.error, 'error'); return; }
+    UI.toast('Video deleted.', 'success');
+    loadVideos();
+  });
+}
+
+// ---- Beta Codes ----
+async function loadCodes() {
+  const tbody = document.getElementById('codes-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading...</td></tr>';
+
+  const codes = await Admin.getBetaCodes();
+
+  if (!codes.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">No codes generated yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = codes.map(c => `
+    <tr>
+      <td>
+        <span class="code-pill ${c.used_by ? 'used' : ''}" onclick="UI.copyToClipboard('${c.code}')" title="Click to copy">${c.code}</span>
+      </td>
+      <td style="color:rgba(255,255,255,0.4);font-size:0.8rem;">${c.label || '—'}</td>
+      <td>
+        <span style="font-family:'Space Mono',monospace;font-size:0.65rem;padding:3px 8px;border-radius:4px;${c.used_by ? 'background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.5);' : 'background:rgba(255,255,255,0.04);color:rgba(255,255,255,0.3);'}">
+          ${c.used_by ? 'USED' : 'AVAILABLE'}
+        </span>
+      </td>
+      <td style="font-size:0.8rem;color:rgba(255,255,255,0.4);">${c.profiles?.email || '—'}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:0.65rem;color:rgba(255,255,255,0.3);">${c.used_at ? UI.formatDate(c.used_at) : '—'}</td>
+      <td>
+        ${!c.used_by ? `<button onclick="deleteCode('${c.code}')" class="btn-danger">DEL</button>` : '—'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function generateCodes() {
+  const count = parseInt(document.getElementById('code-count').value) || 1;
+  const label = document.getElementById('code-label').value.trim() || null;
+  const btn = document.getElementById('gen-btn');
+
+  UI.setLoading(btn, true, 'GENERATING...');
+  const result = await Admin.generateBetaCodes(count, label);
+  UI.setLoading(btn, false, 'GENERATE');
+
+  if (result.error) { UI.toast(result.error, 'error'); return; }
+
+  generatedCodes = result.codes.map(c => c.code);
+
+  document.getElementById('new-codes-list').innerHTML = generatedCodes.map(code =>
+    `<span class="code-pill" onclick="UI.copyToClipboard('${code}')" title="Click to copy">${code}</span>`
+  ).join('');
+  document.getElementById('new-codes-preview').classList.remove('hidden');
+
+  UI.toast(`${count} code${count > 1 ? 's' : ''} generated!`, 'success');
+  loadCodes();
+}
+
+function copyAllCodes() {
+  UI.copyToClipboard(generatedCodes.join('\n'));
+}
+
+async function deleteCode(code) {
+  UI.confirm('Delete this code? This cannot be undone.', async () => {
+    const r = await Admin.deleteBetaCode(code);
+    if (r.error) { UI.toast(r.error, 'error'); return; }
+    UI.toast('Code deleted.', 'success');
+    loadCodes();
+  });
+}
+
+// ---- Users ----
+async function loadUsers() {
+  const tbody = document.getElementById('users-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">Loading...</td></tr>';
+
+  const users = await Admin.getUsers();
+
+  if (!users.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.2);padding:2rem;">No users yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${u.email}">${u.email}</td>
+      <td>
+        <select onchange="changeRole('${u.id}', this.value)" style="background:#111;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);font-size:0.75rem;padding:3px 6px;border-radius:4px;font-family:'Space Mono',monospace;">
+          <option value="user" ${u.role === 'user' ? 'selected' : ''}>USER</option>
+          <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>ADMIN</option>
+        </select>
+      </td>
+      <td style="font-family:'Space Mono',monospace;font-size:0.75rem;color:rgba(255,255,255,0.4);">${u.beta_code_used || '—'}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:0.65rem;color:rgba(255,255,255,0.3);">${UI.formatDate(u.created_at)}</td>
+      <td>
+        <label class="toggle">
+          <input type="checkbox" ${u.is_active ? 'checked' : ''} onchange="toggleActive('${u.id}', this.checked)" />
+          <span class="toggle-track"></span>
+        </label>
+      </td>
+      <td style="font-size:0.75rem;color:rgba(255,255,255,0.3);">${u.role !== 'admin' ? '' : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+async function toggleActive(id, val) {
+  const r = await Admin.toggleUserActive(id, val);
+  if (r.error) UI.toast(r.error, 'error');
+  else UI.toast(val ? 'User activated.' : 'User deactivated.', 'success');
+}
+
+async function changeRole(id, role) {
+  const r = await Admin.setUserRole(id, role);
+  if (r.error) UI.toast(r.error, 'error');
+  else UI.toast('Role updated.', 'success');
+}
+
+async function exportUsersCSV() {
+  const users = await Admin.getUsers();
+  if (!users || !users.length) {
+    UI.toast('No users to export.', 'info');
+    return;
+  }
+
+  // Define headers
+  const headers = ['ID', 'Email', 'Display Name', 'Role', 'Beta Code Used', 'Email Confirmed', 'Active', 'Joined Date'];
+  
+  // Format rows
+  const rows = users.map(u => [
+    u.id,
+    u.email,
+    u.display_name || '',
+    u.role,
+    u.beta_code_used || '',
+    u.email_confirmed ? 'Yes' : 'No',
+    u.is_active ? 'Yes' : 'No',
+    new Date(u.created_at).toISOString()
+  ]);
+
+  // Escape CSV function
+  const escapeCSV = (val) => {
+    if (val === null || val === undefined) return '""';
+    const str = String(val);
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const csvContent = [
+    headers.map(escapeCSV).join(','),
+    ...rows.map(row => row.map(escapeCSV).join(','))
+  ].join('\n');
+
+  // Trigger download
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `peak_society_users_${new Date().toISOString().split('T')[0]}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  
+  UI.toast('CSV Downloaded!', 'success');
+}
+
+// ---- Settings ----
+async function loadSettings() {
+  const settings = await Admin.getAllSettings();
+  
+  // Site Mode
+  if (settings.mode) {
+    const el = document.getElementById(`mode-${settings.mode}`);
+    if (el) el.checked = true;
+  }
+  
+  // Maintenance
+  document.getElementById('setting-maintenance').checked = settings.maintenance === 'true';
+  
+  // Accent
+  if (settings.accent_color) {
+    document.getElementById('setting-accent').value = settings.accent_color;
+    document.getElementById('setting-accent-hex').textContent = settings.accent_color;
+    document.documentElement.style.setProperty('--ps-accent', settings.accent_color);
+  }
+
+  // Update hex text on input change
+  document.getElementById('setting-accent').addEventListener('input', (e) => {
+    document.getElementById('setting-accent-hex').textContent = e.target.value;
+  });
+}
+
+async function saveSiteMode() {
+  const mode = document.querySelector('input[name="site-mode"]:checked')?.value;
+  if (!mode) { UI.toast('Please select a mode.', 'error'); return; }
+
+  UI.confirm(`Are you sure you want to switch to ${mode.toUpperCase()} mode? This will fundamentally change how users can access your platform.`, async () => {
+    const btn = document.getElementById('save-mode-btn');
+    UI.setLoading(btn, true, 'SAVING...');
+    const r = await Admin.setSiteMode(mode);
+    UI.setLoading(btn, false, 'SAVE CHANGES');
+
+    if (r.error) { UI.toast(r.error, 'error'); return; }
+
+    UI.toast(`Site mode set to ${mode.toUpperCase()}`, 'success');
+    loadDashboard();
+  });
+}
+
+async function saveGeneralSettings() {
+  const btn = document.getElementById('save-gen-btn');
+  UI.setLoading(btn, true, 'SAVING...');
+
+  const isMaintenance = document.getElementById('setting-maintenance').checked ? 'true' : 'false';
+  const accentColor = document.getElementById('setting-accent').value;
+
+  const r1 = await Admin.updateSetting('maintenance', isMaintenance);
+  const r2 = await Admin.updateSetting('accent_color', accentColor);
+
+  UI.setLoading(btn, false, 'SAVE CHANGES');
+
+  if (r1.error || r2.error) {
+    UI.toast('Error saving settings.', 'error');
+    return;
+  }
+
+  document.documentElement.style.setProperty('--ps-accent', accentColor);
+  UI.toast('Settings saved successfully.', 'success');
+}
+
+// ---- Danger Zone ----
+function clearUnusedCodesBtn() {
+  UI.confirm('Are you absolutely sure you want to delete all unused beta codes? This cannot be undone.', async () => {
+    const r = await Admin.clearUnusedCodes();
+    if (r.error) { UI.toast(r.error, 'error'); return; }
+    UI.toast('Unused codes deleted.', 'success');
+    loadCodes();
+    loadDashboard(); // Update stats
+  });
+}
+
+function resetAllProgressBtn() {
+  UI.confirm('WARNING: Are you absolutely sure you want to reset progress for EVERY user? This cannot be undone!', async () => {
+    const r = await Admin.resetAllProgress();
+    if (r.error) { UI.toast(r.error, 'error'); return; }
+    UI.toast('All user progress has been completely reset.', 'success');
+    loadDashboard(); // Update stats
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roadmap | Peak Society</title>
+  <link rel="icon" type="image/png" href="../assets/PS.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      --ps-accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #050505;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ---- Sidebar nav ---- */
+    #sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 72px;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 0;
+      gap: 0;
+      z-index: 100;
+    }
+
+    /* ---- Mobile nav ---- */
+    #mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 100;
+      padding: 0.75rem 1rem;
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      justify-content: space-around;
+    }
+
+    @media (max-width: 768px) {
+      #sidebar {
+        display: none;
+      }
+
+      #mobile-nav {
+        display: flex;
+      }
+
+      #main-content {
+        margin-left: 0 !important;
+        padding-bottom: calc(80px + env(safe-area-inset-bottom));
+      }
+    }
+
+    .nav-icon-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: rgba(255, 255, 255, 0.3);
+      transition: color 0.2s;
+      padding: 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .nav-icon-btn:hover,
+    .nav-icon-btn.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-icon-btn span {
+      font-family: var(--font-mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #main-content {
+      margin-left: 72px;
+      min-height: 100vh;
+    }
+
+    /* ---- Top bar ---- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 768px) {
+      .topbar {
+        padding: 0 1rem;
+      }
+    }
+
+    /* ---- Level tabs ---- */
+    .level-tab {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: transparent;
+      color: rgba(255, 255, 255, 0.4);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .level-tab:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .level-tab.active {
+      border-color: rgba(255, 255, 255, 0.5);
+      color: #fff;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .level-tab:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .level-tab .lock-icon {
+      width: 12px;
+      height: 12px;
+      opacity: 0.5;
+    }
+
+    /* ---- Video card grid ---- */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 640px) {
+      .video-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+    }
+
+    /* ---- Video card ---- */
+    .video-card {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+      transform-style: preserve-3d;
+      position: relative;
+    }
+
+    .video-card:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-4px) rotateX(1deg);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    .video-card.completed {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .video-card.completed::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      pointer-events: none;
+    }
+
+    /* Thumbnail */
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16/9;
+      overflow: hidden;
+      background: #111;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s;
+    }
+
+    .video-card:hover .thumb-wrap img {
+      transform: scale(1.04);
+    }
+
+    .thumb-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 60%);
+    }
+
+    .play-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .video-card:hover .play-btn {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .step-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .completed-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .duration-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 3px 7px;
+      border-radius: 4px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* Card body */
+    .card-body {
+      padding: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 500;
+      line-height: 1.3;
+      margin-bottom: 0.5rem;
+      color: #fff;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.4);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Progress bar */
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--ps-accent);
+      transition: width 0.5s ease;
+    }
+
+    /* ---- Video Modal ---- */
+    #video-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.95);
+      backdrop-filter: blur(30px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    #video-modal.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-content {
+      width: 100%;
+      max-width: 1000px;
+      margin: auto;
+      transform: scale(0.96);
+      transition: transform 0.25s;
+    }
+
+    #video-modal.open .modal-content {
+      transform: scale(1);
+    }
+
+    .modal-video {
+      aspect-ratio: 16/9;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-video iframe,
+    .modal-video video {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Provide extra vertical space for Google Drive's massive mobile player UI */
+    @media (max-width: 768px) {
+      .modal-video.gdrive-video {
+        aspect-ratio: 4/3;
+      }
+    }
+
+    /* ---- Page animations ---- */
+    .card-enter {
+      animation: cardEnter 0.4s ease both;
+    }
+
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ---- Level progress overview ---- */
+    .level-progress-card {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    /* ---- Locked overlay ---- */
+    .locked-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      backdrop-filter: blur(2px);
+    }
+
+    /* ---- Scrollbar ---- */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 2px;
+    }
+
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      /* IE and Edge */
+      scrollbar-width: none;
+      /* Firefox */
+    }
+
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Maintenance Overlay */
+    #maintenance-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== MAINTENANCE OVERLAY ===== -->
+  <div id="maintenance-overlay">
+    <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"
+      class="mb-6">
+      <path stroke-linecap="round" stroke-linejoin="round"
+        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+    </svg>
+    <h1 style="font-family:'Bebas Neue',sans-serif;font-size:3rem;letter-spacing:0.05em;margin-bottom:0.5rem;">SYSTEM
+      UPGRADING</h1>
+    <p style="color:rgba(255,255,255,0.4);font-size:0.9rem;max-width:400px;line-height:1.6;">We are currently performing
+      maintenance and adding new features to Peak Society. Please check back soon.</p>
+    <button onclick="Auth.logout()"
+      class="mt-8 px-6 py-2 border border-white/20 rounded hover:bg-white hover:text-black transition-colors"
+      style="font-family:'Space Mono',monospace;font-size:0.7rem;">LOGOUT</button>
+  </div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <nav id="sidebar">
+    <div style="margin-bottom:auto;">
+      <!-- Logo mark -->
+      <a href="/pages/roadmap.html" class="block mb-6">
+        <div
+          style="width:36px;height:36px;border:1px solid rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <img src="../assets/PS.png" alt="Peak Society Logo" style="width:100%;height:100%;object-fit:cover;" />
+        </div>
+      </a>
+
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <!-- Admin (shown if admin) -->
+      <a href="/admin/dashboard.html" class="nav-icon-btn hidden" id="sidebar-admin" title="Admin">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Admin</span>
+      </a>
+
+      <!-- Logout -->
+      <button onclick="UI.confirm('Are you sure you want to log out?', Auth.logout)" class="nav-icon-btn"
+        title="Logout">
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+        <span>Log out</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===== MOBILE NAV ===== -->
+  <nav id="mobile-nav">
+    <a href="/pages/roadmap.html" class="nav-icon-btn active">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+      </svg>
+      <span>Roadmap</span>
+    </a>
+    <a href="/admin/dashboard.html" class="nav-icon-btn hidden" id="mob-admin">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span>Admin</span>
+    </a>
+    <button onclick="UI.confirm('Are you sure you want to log out?', Auth.logout)" class="nav-icon-btn">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+      </svg>
+      <span>Log out</span>
+    </button>
+  </nav>
+
+  <!-- ===== MAIN ===== -->
+  <main id="main-content">
+
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <span style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:0.05em;">PEAK SOCIETY</span>
+        <span
+          style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);letter-spacing:0.1em;padding:3px 7px;border:1px solid rgba(255,255,255,0.12);border-radius:4px;">ROADMAP</span>
+      </div>
+    </header>
+
+    <div class="px-6 py-8 max-w-6xl mx-auto" id="page-root">
+
+      <!-- ---- Hero section ---- -->
+      <div class="mb-12">
+        <p
+          style="font-family:'Space Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:0.75rem;">
+          Reach The Peak Of Short</p>
+        <h1
+          style="font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,6vw,5.5rem);line-height:0.9;margin-bottom:1.5rem;">
+          THE<br /><span
+            style="color:rgba(255,255,255,0.15);-webkit-text-stroke:1px rgba(255,255,255,0.3);">ROADMAP</span></h1>
+        <p class="text-white/40 max-w-lg" style="font-size:0.9rem;line-height:1.6;">Complete each step to unlock the
+          next level. Master YouTube Automation from zero to millions.</p>
+      </div>
+
+      <!-- ---- Level progress overview ---- -->
+      <div class="flex md:grid md:grid-cols-3 gap-3 mb-10 overflow-x-auto snap-x hide-scrollbar pb-2"
+        id="level-overview" style="scroll-padding-left: 1.5rem;">
+        <!-- Populated by JS -->
+        <div class="level-progress-card animate-pulse shrink-0 w-[85%] md:w-auto" style="height:80px;"></div>
+        <div class="level-progress-card animate-pulse shrink-0 w-[85%] md:w-auto" style="height:80px;"></div>
+        <div class="level-progress-card animate-pulse shrink-0 w-[85%] md:w-auto" style="height:80px;"></div>
+      </div>
+
+      <!-- ---- Level tabs ---- -->
+      <div class="flex gap-3 flex-wrap mb-8" id="level-tabs">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- ---- Video grid ---- -->
+      <div id="video-grid" class="video-grid">
+        <!-- Populated by JS -->
+        <div class="video-card" style="height:280px;"></div>
+        <div class="video-card" style="height:280px;"></div>
+        <div class="video-card" style="height:280px;"></div>
+      </div>
+
+      <!-- Empty state -->
+      <div id="empty-state" class="hidden text-center py-20">
+        <p style="font-family:'Bebas Neue',sans-serif;font-size:3rem;color:rgba(255,255,255,0.1);">NO GUIDES YET</p>
+        <p class="text-white/30 text-sm mt-2">The admin hasn't uploaded content for this level yet.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== VIDEO MODAL ===== -->
+  <div id="video-modal">
+    <div class="modal-content" onclick="event.stopPropagation()">
+
+      <div class="flex flex-col lg:flex-row gap-6">
+
+        <!-- Left Column: Video & Info -->
+        <div class="flex-1 min-w-0 flex flex-col">
+          <!-- Header -->
+          <div class="flex items-start justify-between mb-4 gap-4">
+            <div>
+              <p id="modal-step"
+                style="font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:4px;">
+              </p>
+              <h2 id="modal-title" style="font-size:1.3rem;font-weight:500;line-height:1.3;"></h2>
+            </div>
+            <button onclick="closeVideoModal()" class="lg:hidden"
+              style="color:rgba(255,255,255,0.4);padding:6px;border-radius:6px;flex-shrink:0;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Video player -->
+          <div class="modal-video" id="modal-player">
+            <div id="video-placeholder" class="w-full h-full flex items-center justify-center"
+              style="background:#0a0a0a;">
+              <p style="font-family:'Space Mono',monospace;font-size:0.7rem;color:rgba(255,255,255,0.2);">NO VIDEO URL
+                PROVIDED</p>
+            </div>
+          </div>
+
+          <!-- Description & mark complete -->
+          <div class="mt-4 flex items-start justify-between gap-4 flex-wrap">
+            <p id="modal-desc" class="text-white/40 text-sm leading-relaxed flex-1"></p>
+            <button id="mark-complete-btn" onclick="markCurrentComplete()"
+              class="shrink-0 px-4 py-2 border border-white/20 rounded-lg text-sm hover:bg-white hover:text-black transition-all"
+              style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.08em;">
+              MARK COMPLETE
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Notes & Close Button -->
+        <div class="w-full lg:w-80 shrink-0 flex flex-col">
+          <div class="hidden lg:flex justify-end mb-4">
+            <button onclick="closeVideoModal()"
+              style="color:rgba(255,255,255,0.4);padding:6px;border-radius:6px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);">
+              <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Notepad -->
+          <div
+            class="lg:mt-0 border-t lg:border-t-0 lg:border-l border-white/10 pt-4 lg:pt-0 lg:pl-6 flex-1 flex flex-col min-h-[250px]">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-mono text-white/40 uppercase tracking-widest">My Notes</label>
+              <button id="save-note-btn" onclick="saveCurrentNote()"
+                class="text-xs font-mono text-white/40 hover:text-white transition-colors">SAVE NOTE</button>
+            </div>
+            <textarea id="video-note-input"
+              class="w-full flex-1 bg-white/5 border border-white/10 rounded-lg p-3 text-sm text-white outline-none focus:border-white/30 transition-colors"
+              placeholder="Type your personal notes here..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/config/supabase.js"></script>
+  <script src="../js/auth/auth.js"></script>
+  <script src="../js/roadmap/roadmap.js"></script>
+  <script src="../js/utils/ui.js"></script>
+
+  <script>
+    let currentProfile = null;
+    let roadmapData = [];
+    let activeLevel = 0;
+    let currentVideoId = null;
+    let currentVideoLevelId = null;
+
+    (async () => {
+      const auth = await Auth.requireAuth();
+      if (!auth) return;
+
+      currentProfile = auth.profile;
+
+      // Set user info
+      updateUserHeader();
+
+      // Show admin links
+      if (auth.profile.role === 'admin') {
+        document.getElementById('sidebar-admin')?.classList.remove('hidden');
+        document.getElementById('mob-admin')?.classList.remove('hidden');
+      }
+
+      // Fetch settings for maintenance & branding
+      const { data: settingsData } = await db.from('site_settings').select('key, value');
+      if (settingsData) {
+        const settings = {};
+        settingsData.forEach(r => settings[r.key] = r.value);
+
+        // Apply accent color
+        if (settings.accent_color) {
+          document.documentElement.style.setProperty('--ps-accent', settings.accent_color);
+        }
+
+        // Check Maintenance
+        if (settings.maintenance === 'true' && auth.profile.role !== 'admin') {
+          document.getElementById('maintenance-overlay').style.display = 'flex';
+          document.getElementById('sidebar').style.display = 'none';
+          document.getElementById('mobile-nav').style.display = 'none';
+          document.getElementById('main-content').style.display = 'none';
+          return; // Stop loading roadmap
+        }
+      }
+
+      // Load roadmap
+      await loadRoadmap();
+    })();
+
+    async function loadRoadmap() {
+      roadmapData = await Roadmap.getRoadmapState(currentProfile.id);
+      renderLevelOverview();
+      renderLevelTabs();
+      renderVideos(0);
+    }
+
+    function renderLevelOverview() {
+      const container = document.getElementById('level-overview');
+      container.innerHTML = roadmapData.map(level => {
+        const lockIcon = !level.unlocked
+          ? `<svg class="w-4 h-4 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>`
+          : '';
+
+        return `
+    <div class="level-progress-card shrink-0 w-[85%] sm:w-[60%] md:w-auto snap-start">
+      <div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:4px;">${level.title}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;line-height:1;">${level.completedCount}/${level.totalCount}</div>
+      </div>
+      <div class="flex items-center gap-2">
+        ${lockIcon}
+        <div style="width:60px;">
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${level.completionPercent}%"></div>
+          </div>
+          <div style="font-family:'Space Mono',monospace;font-size:0.6rem;color:rgba(255,255,255,0.3);text-align:right;margin-top:4px;">${level.completionPercent}%</div>
+        </div>
+      </div>
+    </div>`;
+      }).join('');
+    }
+
+    function renderLevelTabs() {
+      const container = document.getElementById('level-tabs');
+      container.innerHTML = roadmapData.map((level, i) => {
+        const lockIcon = !level.unlocked
+          ? `<svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>`
+          : '';
+
+        return `
+    <button
+      class="level-tab ${i === activeLevel ? 'active' : ''} ${!level.unlocked ? '' : ''}"
+      ${!level.unlocked ? 'disabled title="Complete the previous level to unlock"' : ''}
+      onclick="switchLevel(${i})"
+    >
+      ${lockIcon}
+      ${level.title}
+      ${level.completionPercent > 0 ? `<span style="background:rgba(255,255,255,0.1);border-radius:10px;padding:1px 6px;font-size:0.6rem;">${level.completionPercent}%</span>` : ''}
+    </button>`;
+      }).join('');
+    }
+
+    function switchLevel(idx) {
+      activeLevel = idx;
+      renderLevelTabs();
+      renderVideos(idx);
+    }
+
+    function renderVideos(levelIdx) {
+      const level = roadmapData[levelIdx];
+      const grid = document.getElementById('video-grid');
+      const empty = document.getElementById('empty-state');
+
+      if (!level || !level.videos || level.videos.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+
+      grid.innerHTML = level.videos.map((video, i) => {
+        const thumb = video.thumbnail_url || Roadmap.getYouTubeThumbnail(video.video_url) || '';
+        const duration = Roadmap.formatDuration(video.duration_seconds);
+        const isComplete = video.completed;
+
+        const thumbContent = thumb
+          ? `<img src="${thumb}" alt="${video.title}" loading="lazy" />`
+          : `<div class="w-full h-full flex items-center justify-center" style="background:#111;"><svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color:rgba(255,255,255,0.15);" stroke-width="1.5"><polygon points="5,3 19,12 5,21"/></svg></div>`;
+
+        return `
+    <div class="video-card ${isComplete ? 'completed' : ''} card-enter" style="animation-delay:${i * 0.06}s" onclick="openVideo('${video.id}', '${level.id}')">
+      <div class="thumb-wrap">
+        ${thumbContent}
+        <div class="thumb-overlay"></div>
+        <div class="play-btn">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+        </div>
+        <div class="step-badge">Step ${video.step_number}</div>
+        ${isComplete ? '<div class="completed-badge">✓ Done</div>' : ''}
+        ${duration ? `<div class="duration-badge">${duration}</div>` : ''}
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${video.title}</h3>
+        ${video.description ? `<p class="card-desc">${video.description}</p>` : ''}
+        <div class="progress-bar" style="margin-top:0.75rem;">
+          <div class="progress-fill" style="width:${video.progress?.watch_percent || 0}%"></div>
+        </div>
+      </div>
+    </div>`;
+      }).join('');
+    }
+
+    // ---- Video Modal ----
+    async function openVideo(videoId, levelId) {
+      const level = roadmapData.find(l => l.id === levelId);
+      const video = level?.videos.find(v => v.id === videoId);
+      if (!video) return;
+
+      currentVideoId = videoId;
+      currentVideoLevelId = levelId;
+
+      document.getElementById('modal-step').textContent = `Step ${video.step_number} · ${level.title}`;
+      document.getElementById('modal-title').textContent = video.title;
+      document.getElementById('modal-desc').textContent = video.description || '';
+
+      // Update mark complete button
+      const btn = document.getElementById('mark-complete-btn');
+      if (video.completed) {
+        btn.textContent = '✓ COMPLETED';
+        btn.style.borderColor = 'rgba(255,255,255,0.4)';
+        btn.style.color = '#fff';
+        btn.style.boxShadow = 'none';
+      } else {
+        btn.textContent = 'MARK COMPLETE';
+        btn.style.borderColor = 'rgba(255,255,255,0.2)';
+        btn.style.color = '';
+        btn.style.boxShadow = 'none';
+      }
+
+      // Embed video
+      const player = document.getElementById('modal-player');
+      player.className = 'modal-video'; // Reset classes
+
+      // If they accidentally pasted the whole <iframe ... src="..."> code, extract just the URL
+      let finalUrl = video.video_url || '';
+      const iframeMatch = finalUrl.match(/src="([^"]+)"/);
+      if (iframeMatch) {
+        finalUrl = iframeMatch[1];
+      }
+
+      const ytId = Roadmap.getYouTubeId(finalUrl);
+
+      if (ytId) {
+        player.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+      } else if (finalUrl.includes('drive.google.com') || finalUrl.includes('vimeo.com') || finalUrl.includes('archive.org')) {
+        // Render Google Drive, Vimeo, or Archive.org links inside an iframe
+        let embedUrl = finalUrl;
+        if (embedUrl.includes('drive.google.com') && embedUrl.includes('/view')) {
+          embedUrl = embedUrl.replace(/\/view.*/, '/preview');
+        } else if (embedUrl.includes('archive.org/details/')) {
+          embedUrl = embedUrl.replace('/details/', '/embed/');
+        }
+
+        if (finalUrl.includes('drive.google.com')) player.classList.add('gdrive-video');
+        else if (finalUrl.includes('vimeo.com')) player.classList.add('vimeo-video');
+
+        player.innerHTML = `<iframe src="${embedUrl}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+      } else if (finalUrl) {
+        // Render raw video files (.mp4) in a native video player
+        player.innerHTML = `<video src="${finalUrl}" controls autoplay style="width:100%;height:100%;"></video>`;
+      } else {
+        player.innerHTML = `<div id="video-placeholder" class="w-full h-full flex items-center justify-center" style="background:#0a0a0a;"><p style="font-family:'Space Mono',monospace;font-size:0.7rem;color:rgba(255,255,255,0.2);">NO VIDEO URL PROVIDED</p></div>`;
+      }
+
+      // Load Note
+      document.getElementById('video-note-input').value = 'Loading...';
+      document.getElementById('video-note-input').disabled = true;
+      document.getElementById('save-note-btn').textContent = 'SAVE NOTE';
+      document.getElementById('save-note-btn').style.color = '';
+
+      const noteData = await Roadmap.getNoteForVideo(currentProfile.id, videoId);
+      document.getElementById('video-note-input').value = noteData?.content || '';
+      document.getElementById('video-note-input').disabled = false;
+
+      document.getElementById('video-modal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    async function saveCurrentNote() {
+      if (!currentVideoId || !currentProfile) return;
+
+      const content = document.getElementById('video-note-input').value;
+      const btn = document.getElementById('save-note-btn');
+      btn.textContent = 'SAVING...';
+
+      const result = await Roadmap.saveNoteForVideo(currentProfile.id, currentVideoId, content);
+
+      if (result.error) {
+        btn.textContent = 'SAVE NOTE';
+        UI.toast('Failed to save note: ' + result.error, 'error');
+        return;
+      }
+
+      btn.textContent = '✓ SAVED';
+      btn.style.color = '#fff';
+      setTimeout(() => {
+        if (btn.textContent === '✓ SAVED') {
+          btn.textContent = 'SAVE NOTE';
+          btn.style.color = '';
+        }
+      }, 2000);
+    }
+
+    function closeModal(e) {
+      if (e.target === document.getElementById('video-modal')) closeVideoModal();
+    }
+
+    function closeVideoModal() {
+      const modal = document.getElementById('video-modal');
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+      // Stop video
+      document.getElementById('modal-player').innerHTML = '';
+      currentVideoId = null;
+    }
+
+    async function markCurrentComplete() {
+      if (!currentVideoId || !currentProfile) return;
+
+      const btn = document.getElementById('mark-complete-btn');
+      btn.textContent = 'SAVING...';
+
+      const result = await Roadmap.updateProgress(currentProfile.id, currentVideoId, currentVideoLevelId, 100);
+
+      if (result.error) {
+        btn.textContent = 'MARK COMPLETE';
+        UI.toast('Failed: ' + result.error, 'error');
+        return;
+      }
+
+      btn.textContent = '✓ COMPLETED';
+      btn.style.borderColor = '#10b981';
+      btn.style.color = '#10b981';
+      btn.style.boxShadow = '0 0 15px rgba(16, 185, 129, 0.4)';
+      UI.toast('Progress saved!', 'success', 2000);
+
+      // Refresh roadmap data
+      await loadRoadmap();
+
+      // Binge-Watch Auto-Progression
+      setTimeout(() => {
+        autoLoadNextVideo();
+      }, 1500);
+    }
+
+    function autoLoadNextVideo() {
+      const currentLevel = roadmapData.find(l => l.id === currentVideoLevelId);
+      if (!currentLevel) return;
+      const currentVidIdx = currentLevel.videos.findIndex(v => v.id === currentVideoId);
+
+      if (currentVidIdx < currentLevel.videos.length - 1) {
+        // Next video in current level
+        const nextVid = currentLevel.videos[currentVidIdx + 1];
+        openVideo(nextVid.id, currentLevel.id);
+      } else {
+        // Check if there is a next level
+        const currentLevelIdx = roadmapData.findIndex(l => l.id === currentVideoLevelId);
+        if (currentLevelIdx < roadmapData.length - 1) {
+          const nextLevel = roadmapData[currentLevelIdx + 1];
+          if (nextLevel.videos && nextLevel.videos.length > 0) {
+            openVideo(nextLevel.videos[0].id, nextLevel.id);
+          } else {
+            closeVideoModal();
+          }
+        } else {
+          // Completed the whole roadmap!
+          closeVideoModal();
+          UI.toast('Congratulations! You have completed the roadmap.', 'success', 5000);
+        }
+      }
+    }
+
+    function getAvatarUrl(name) {
+      const n = name || currentProfile?.email || '?';
+      const accent = document.documentElement.style.getPropertyValue('--ps-accent').trim().replace('#', '') || 'ffffff';
+      return `https://ui-avatars.com/api/?name=${encodeURIComponent(n)}&background=${accent}&bold=true`;
+    }
+
+    function updateUserHeader() {
+      // Elements removed based on user feedback
+    }
+
+    // ESC to close
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeVideoModal();
+      }
+    });
+  </script>
+</body>
+
+</html>

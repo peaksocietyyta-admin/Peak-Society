@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PEAK SOCIETY | YTA</title>
+  <link rel="icon" type="image/png" href="assets/PS.png" />
+  <meta name="description" content="Master YouTube Automation. Exclusive access to the ultimate roadmap." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: var(--font-body);
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    /* ---- 3D Canvas Background ---- */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    /* ---- Grain overlay ---- */
+    .grain::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* ---- Side split layout ---- */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      height: 100dvh;
+      position: relative;
+      z-index: 10;
+    }
+
+    @media (max-width: 900px) {
+      .split-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: visible;
+      }
+
+      body {
+        overflow: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+    }
+
+    /* ---- Left brand panel ---- */
+    .brand-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3rem;
+      position: relative;
+    }
+
+    .brand-panel::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 10%;
+      bottom: 10%;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.15), transparent);
+    }
+
+    @media (max-width: 900px) {
+      .brand-panel {
+        display: none;
+      }
+    }
+
+    /* ---- Right auth panel ---- */
+    .auth-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 3rem 2.5rem;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      overflow-x: hidden;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    @media (max-width: 900px) {
+      .auth-panel {
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 2rem 1.5rem 3rem;
+      }
+    }
+
+    /* ---- Display text ---- */
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 15vw, 10rem);
+      line-height: 0.88;
+      letter-spacing: -0.01em;
+      color: #fff;
+      mix-blend-mode: difference;
+    }
+
+    .hero-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* ---- Input styles ---- */
+    .ps-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .ps-input::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .ps-input:focus {
+      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    /* ---- Primary button ---- */
+    .ps-btn {
+      width: 100%;
+      padding: 0.9rem 1.5rem;
+      background: #fff;
+      color: #000;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      letter-spacing: 0.08em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ps-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .ps-btn:active {
+      transform: translateY(0);
+    }
+
+    .ps-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ---- Tab switcher ---- */
+    .tab-btn {
+      flex: 1;
+      padding: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: #fff;
+    }
+
+    /* ---- Divider ---- */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      color: rgba(255, 255, 255, 0.2);
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      letter-spacing: 0.1em;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* ---- Animated counter ---- */
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 2.5rem;
+      color: #fff;
+      line-height: 1;
+    }
+
+    /* ---- Floating badges ---- */
+    .float-badge {
+      animation: floatBadge 6s ease-in-out infinite;
+    }
+
+    .float-badge:nth-child(2) {
+      animation-delay: -2s;
+    }
+
+    .float-badge:nth-child(3) {
+      animation-delay: -4s;
+    }
+
+    @keyframes floatBadge {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    /* ---- Page transition ---- */
+    #app {
+      animation: fadeIn 0.6s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* Form slide transition */
+    .form-panel {
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .form-panel.hidden-form {
+      opacity: 0;
+      transform: translateX(10px);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 2px;
+    }
+
+    /* Step dots */
+    .step-indicator {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transition: all 0.3s;
+    }
+
+    .step-dot.active {
+      background: #fff;
+      width: 20px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body class="grain">
+
+  <!-- 3D Background Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="app" class="split-layout">
+
+    <!-- ===== LEFT: Brand Panel ===== -->
+    <div class="brand-panel">
+      <!-- Logo -->
+      <div>
+        <p class="hero-sub mb-1">Peak Society</p>
+        <div style="width:32px; height:2px; background:rgba(255,255,255,0.3); margin-bottom:0.5rem;"></div>
+        <p class="hero-sub" style="color:rgba(255,255,255,0.25);">YTA Community</p>
+      </div>
+
+      <!-- Hero Text -->
+      <div class="flex-1 flex flex-col justify-center py-8">
+        <div class="hero-title mb-6" style="user-select:none;">
+          MASTER<br />
+          <span style="color:rgba(255,255,255,0.12); -webkit-text-stroke: 1px rgba(255,255,255,0.6);">THE</span><br />
+          ALGORITHM
+        </div>
+        <p class="hero-sub mb-8">The exclusive roadmap to reach the PEAK of YouTube Automation</p>
+
+        <!-- Floating stats badges -->
+        <div class="flex flex-wrap gap-4">
+          <div class="float-badge flex items-center gap-3 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm"
+            style="background:rgba(255,255,255,0.04);">
+            <div>
+              <div class="stat-value" id="stat-steps">—</div>
+              <div class="hero-sub" style="font-size:0.6rem;">Video Guides</div>
+            </div>
+          </div>
+          <div class="float-badge flex items-center gap-3 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm"
+            style="background:rgba(255,255,255,0.04);">
+            <div>
+              <div class="stat-value" id="stat-levels">—</div>
+              <div class="hero-sub" style="font-size:0.6rem;">Skill Levels</div>
+            </div>
+          </div>
+          <div class="float-badge flex items-center gap-3 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm"
+            style="background:rgba(255,255,255,0.04);">
+            <div>
+              <div class="stat-value" id="stat-mode">BETA</div>
+              <div class="hero-sub" style="font-size:0.6rem;">Access Mode</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom tagline -->
+      <div>
+        <p class="hero-sub" style="font-size:0.6rem; color:rgba(255,255,255,0.2);">
+          © 2026 PEAK SOCIETY · ALL RIGHTS RESERVED
+        </p>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT: Auth Panel ===== -->
+    <div class="auth-panel">
+      <div style="margin: auto 0; width: 100%; position: relative;">
+        <!-- Tabs -->
+        <div class="flex border-b border-white/10 mb-8">
+          <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+          <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <!-- ---- LOGIN FORM ---- -->
+        <div id="form-login" class="form-panel">
+          <div class="mb-6">
+            <h2 class="text-xl font-medium mb-1">Welcome back</h2>
+            <p class="text-white/40 text-sm">Access your roadmap and continue learning.</p>
+          </div>
+
+          <form id="login-form" class="flex flex-col gap-4" onsubmit="handleLogin(event)">
+            <div>
+              <label class="block text-xs font-mono text-white/40 mb-2 uppercase tracking-widest">Email</label>
+              <input id="login-email" type="email" class="ps-input" placeholder="you@example.com" autocomplete="email"
+                required />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="block text-xs font-mono text-white/40 uppercase tracking-widest">Password</label>
+                <button type="button" onclick="switchTab('forgot')"
+                  class="text-xs text-white/40 hover:text-white transition-colors">Forgot Password?</button>
+              </div>
+              <input id="login-password" type="password" class="ps-input" placeholder="••••••••"
+                autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="ps-btn mt-2" id="login-btn">SIGN IN</button>
+          </form>
+
+          <!-- Beta code prompt (shown conditionally) -->
+          <div id="beta-code-section" class="hidden mt-6">
+            <div class="divider mb-6">BETA ACCESS</div>
+            <div class="border border-white/10 rounded-xl p-4" style="background:rgba(255,255,255,0.03);">
+              <p class="text-white/60 text-sm mb-4">This platform is in beta. Enter your exclusive access code to
+                continue.</p>
+              <div class="flex gap-2">
+                <input id="beta-code-input" type="text" class="ps-input font-mono uppercase tracking-widest text-center"
+                  placeholder="XXXX-XXXX" maxlength="9" style="letter-spacing:0.2em;" />
+                <button onclick="handleBetaCode()" class="ps-btn" style="width:auto; padding:0 1.5rem;"
+                  id="beta-code-btn">→</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-center text-white/30 text-xs mt-6">
+            Don't have an account? <button onclick="switchTab('register')"
+              class="text-white/60 underline hover:text-white transition-colors">Register here</button>
+          </p>
+        </div>
+
+        <!-- ---- REGISTER FORM ---- -->
+        <div id="form-register" class="form-panel hidden-form" style="position:relative;">
+
+          <!-- Step indicators -->
+          <div class="step-indicator mb-8" id="reg-steps">
+            <div class="step-dot active" id="dot-1"></div>
+            <div class="step-dot" id="dot-2"></div>
+            <div class="step-dot" id="dot-3"></div>
+          </div>
+
+          <!-- Step 1: Email & Password -->
+          <div id="reg-step-1">
+            <div class="mb-6">
+              <p class="text-xs font-mono text-white/30 tracking-widest uppercase mb-1">Step 1 of 3</p>
+              <h2 class="text-xl font-medium mb-1">Create your account</h2>
+              <p class="text-white/40 text-sm">Start your journey to YouTube Automation mastery.</p>
+            </div>
+
+            <form class="flex flex-col gap-4" onsubmit="handleRegStep1(event)">
+              <div>
+                <label class="block text-xs font-mono text-white/40 mb-2 uppercase tracking-widest">Email</label>
+                <input id="reg-email" type="email" class="ps-input" placeholder="you@example.com" autocomplete="email"
+                  required />
+              </div>
+              <div>
+                <label class="block text-xs font-mono text-white/40 mb-2 uppercase tracking-widest">Password</label>
+                <input id="reg-password" type="password" class="ps-input" placeholder="Min. 8 characters"
+                  autocomplete="new-password" required />
+              </div>
+              <div>
+                <label class="block text-xs font-mono text-white/40 mb-2 uppercase tracking-widest">Confirm
+                  Password</label>
+                <input id="reg-password2" type="password" class="ps-input" placeholder="Repeat password"
+                  autocomplete="new-password" required />
+              </div>
+              <button type="submit" class="ps-btn mt-2" id="reg-step1-btn">CONTINUE →</button>
+            </form>
+          </div>
+
+          <!-- Step 2: Check Email -->
+          <div id="reg-step-2" class="hidden">
+            <div class="mb-8">
+              <p class="text-xs font-mono text-white/30 tracking-widest uppercase mb-1">Step 2 of 3</p>
+              <h2 class="text-xl font-medium mb-2">Check your inbox</h2>
+              <p class="text-white/40 text-sm">We sent a confirmation link to <span id="reg-email-display"
+                  class="text-white/70"></span>. Click it to verify your account.</p>
+            </div>
+
+            <div class="border border-white/10 rounded-xl p-5 flex items-center gap-4"
+              style="background:rgba(255,255,255,0.03);">
+              <svg class="w-8 h-8 text-white/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <p class="text-white/50 text-sm">After confirming, come back here to continue registration.</p>
+            </div>
+
+            <button onclick="goToRegStep3()" class="ps-btn mt-6">I CONFIRMED MY EMAIL →</button>
+            <p class="text-center text-white/30 text-xs mt-4">Didn't receive it? Check spam or <button
+                class="text-white/50 underline" onclick="resendConfirmation()">resend</button></p>
+          </div>
+
+          <!-- Step 3: Beta Code (shown only if site in beta mode) -->
+          <div id="reg-step-3" class="hidden">
+            <div class="mb-6">
+              <p class="text-xs font-mono text-white/30 tracking-widest uppercase mb-1">Step 3 of 3</p>
+              <h2 class="text-xl font-medium mb-1">Enter your access code</h2>
+              <p class="text-white/40 text-sm">This platform is currently in beta. Enter the exclusive code given to you
+                to unlock access.</p>
+            </div>
+
+            <div class="flex flex-col gap-4">
+              <div>
+                <label class="block text-xs font-mono text-white/40 mb-2 uppercase tracking-widest">Beta Code</label>
+                <input id="reg-beta-code" type="text"
+                  class="ps-input font-mono uppercase tracking-widest text-center text-lg" placeholder="XXXX-XXXX"
+                  maxlength="9" style="letter-spacing:0.25em;" />
+              </div>
+              <button onclick="handleRegBetaCode()" class="ps-btn" id="reg-beta-btn">UNLOCK ACCESS</button>
+            </div>
+          </div>
+
+          <p class="text-center text-white/30 text-xs mt-6">
+            Already registered? <button onclick="switchTab('login')"
+              class="text-white/60 underline hover:text-white transition-colors">Sign in</button>
+          </p>
+        </div>
+
+        <!-- ---- FORGOT PASSWORD FORM ---- -->
+        <div id="form-forgot" class="form-panel hidden-form" style="position:relative;">
+          <div id="forgot-step-1">
+            <div class="mb-6">
+              <h2 class="text-xl font-medium mb-1">Reset Password</h2>
+              <p class="text-white/40 text-sm">Enter your email and we'll send you a recovery link.</p>
+            </div>
+
+            <form class="flex flex-col gap-4" onsubmit="handleForgotPassword(event)">
+              <div>
+                <label class="block text-xs font-mono text-white/40 mb-2 uppercase tracking-widest">Email</label>
+                <input id="forgot-email" type="email" class="ps-input" placeholder="you@example.com" required />
+              </div>
+              <button type="submit" class="ps-btn mt-2" id="forgot-btn">SEND RESET LINK</button>
+            </form>
+          </div>
+
+          <div id="forgot-step-2" class="hidden">
+            <div class="mb-6">
+              <h2 class="text-xl font-medium mb-2">Check your inbox</h2>
+              <p class="text-white/40 text-sm">If an account exists for <span id="forgot-email-display"
+                  class="text-white/70"></span>, we've sent a password reset link.</p>
+            </div>
+          </div>
+
+          <p class="text-center text-white/30 text-xs mt-6">
+            Remembered it? <button onclick="switchTab('login')"
+              class="text-white/60 underline hover:text-white transition-colors">Sign in</button>
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../js/config/supabase.js"></script>
+  <script src="../js/auth/auth.js"></script>
+  <script src="../js/utils/ui.js"></script>
+
+  <script>
+    // ============================================================
+    // INDEX PAGE LOGIC
+    // ============================================================
+
+    let currentTab = 'login';
+    let pendingUserId = null;
+    let siteMode = 'beta';
+    let registeredEmail = '';
+
+    // ---- Init ----
+    (async () => {
+      // Check if already logged in
+      const session = await Auth.getSession();
+      if (session) {
+        const { data: profile, error: profileError } = await Auth.getProfile(session.user.id);
+
+        // If no profile, they might need to sign out or contact support
+        if (profileError || !profile) {
+          console.error('No profile found for session user', profileError);
+          await Auth.logout();
+          return;
+        }
+
+        // Check if they need a beta code
+        siteMode = await Auth.getSiteMode();
+        if (siteMode === 'beta' && !profile.beta_code_used && profile.role !== 'admin') {
+          // Show beta code section in Register Step 3 seamlessly
+          switchTab('register');
+          document.getElementById('reg-step-1').classList.add('hidden');
+          document.getElementById('reg-step-2').classList.add('hidden');
+          document.getElementById('reg-step-3').classList.remove('hidden');
+          setRegStep(3);
+          pendingUserId = session.user.id;
+          return;
+        }
+
+        if (profile?.role === 'admin') {
+          window.location.href = '/admin/dashboard.html';
+        } else {
+          window.location.href = '/pages/roadmap.html';
+        }
+        return;
+      }
+
+      // Load site mode for stats display
+      siteMode = await Auth.getSiteMode();
+      document.getElementById('stat-mode').textContent = siteMode.toUpperCase();
+
+      // Load video guide count & skill levels count
+      try {
+        const [videosRes, levelsRes] = await Promise.all([
+          db.from('video_guides').select('id', { count: 'exact', head: true }).eq('is_published', true),
+          db.from('levels').select('id', { count: 'exact', head: true })
+        ]);
+        
+        document.getElementById('stat-steps').textContent = videosRes.count ?? '0';
+        document.getElementById('stat-levels').textContent = levelsRes.count ?? '0';
+      } catch { }
+    })();
+
+    // ---- Tab Switching ----
+    function switchTab(tab) {
+      currentTab = tab;
+      const loginEl = document.getElementById('form-login');
+      const registerEl = document.getElementById('form-register');
+      const forgotEl = document.getElementById('form-forgot');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+
+      // Reset tab visuals
+      tabLogin.classList.remove('active');
+      tabReg.classList.remove('active');
+
+      // Hide all forms
+      loginEl.classList.add('hidden-form');
+      registerEl.classList.add('hidden-form');
+      forgotEl.classList.add('hidden-form');
+
+      if (tab === 'login') {
+        loginEl.classList.remove('hidden-form');
+        tabLogin.classList.add('active');
+      } else if (tab === 'register') {
+        registerEl.classList.remove('hidden-form');
+        tabReg.classList.add('active');
+      } else if (tab === 'forgot') {
+        forgotEl.classList.remove('hidden-form');
+      }
+    }
+
+    // ---- Forgot Password ----
+    async function handleForgotPassword(e) {
+      e.preventDefault();
+      UI.clearFieldErrors();
+
+      const email = document.getElementById('forgot-email').value;
+      const btn = document.getElementById('forgot-btn');
+
+      UI.setLoading(btn, true, 'SENDING...');
+      const result = await Auth.sendPasswordResetEmail(email);
+      UI.setLoading(btn, false, 'SEND RESET LINK');
+
+      if (result.error) {
+        UI.toast(result.error, 'error');
+        return;
+      }
+
+      document.getElementById('forgot-step-1').classList.add('hidden');
+      document.getElementById('forgot-step-2').classList.remove('hidden');
+      document.getElementById('forgot-email-display').textContent = email;
+    }
+
+    // ---- Login ----
+    async function handleLogin(e) {
+      e.preventDefault();
+      UI.clearFieldErrors();
+
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+
+      UI.setLoading(btn, true, 'SIGNING IN...');
+      const result = await Auth.login(email, password);
+      UI.setLoading(btn, false, 'SIGN IN');
+
+      if (result.error) {
+        UI.toast(result.error, 'error');
+        return;
+      }
+
+      if (result.needsBetaCode) {
+        pendingUserId = result.userId;
+        document.getElementById('beta-code-section').classList.remove('hidden');
+        UI.toast('Enter your beta access code to continue.', 'info');
+        return;
+      }
+
+      if (result.success) {
+        UI.toast('Welcome back!', 'success', 2000);
+        setTimeout(() => {
+          if (result.profile?.role === 'admin') {
+            window.location.href = '/admin/dashboard.html';
+          } else {
+            window.location.href = '/pages/roadmap.html';
+          }
+        }, 700);
+      }
+    }
+
+    // ---- Beta code on login ----
+    async function handleBetaCode() {
+      const code = document.getElementById('beta-code-input').value;
+      const btn = document.getElementById('beta-code-btn');
+
+      if (!code || code.length < 8) {
+        UI.toast('Enter a valid code (e.g. ABCD-1234)', 'error');
+        return;
+      }
+
+      UI.setLoading(btn, true, '...');
+
+      // We need current user session for this
+      const session = await Auth.getSession();
+      if (!session) {
+        // Re-login first (session may have expired)
+        UI.toast('Session expired. Please sign in again.', 'error');
+        UI.setLoading(btn, false, '→');
+        return;
+      }
+
+      const result = await Auth.validateBetaCode(code, session.user.id);
+      UI.setLoading(btn, false, '→');
+
+      if (result.error) {
+        UI.toast(result.error, 'error');
+        return;
+      }
+
+      UI.toast('Access granted! Welcome to Peak Society.', 'success');
+      setTimeout(() => {
+        window.location.href = '/pages/roadmap.html';
+      }, 900);
+    }
+
+    // ---- Registration Step 1 ----
+    async function handleRegStep1(e) {
+      e.preventDefault();
+      UI.clearFieldErrors();
+
+      const email = document.getElementById('reg-email').value;
+      const password = document.getElementById('reg-password').value;
+      const password2 = document.getElementById('reg-password2').value;
+      const btn = document.getElementById('reg-step1-btn');
+
+      if (password !== password2) {
+        UI.toast('Passwords do not match.', 'error');
+        return;
+      }
+
+      UI.setLoading(btn, true, 'CREATING ACCOUNT...');
+      const result = await Auth.register(email, password);
+      UI.setLoading(btn, false, 'CONTINUE →');
+
+      if (result.error) {
+        UI.toast(result.error, 'error');
+        return;
+      }
+
+      // If email confirmation is disabled in Supabase, a session is returned immediately!
+      if (result.data?.session) {
+        UI.toast('Account created successfully!', 'success');
+        registeredEmail = email;
+        // We are already logged in, so save the ID to apply the beta code directly
+        pendingUserId = result.data.session.user.id;
+
+        // Skip email confirmation (Step 2) and go straight to Step 3 (Beta Code)
+        document.getElementById('reg-step-1').classList.add('hidden');
+        document.getElementById('reg-step-3').classList.remove('hidden');
+        setRegStep(3);
+        return;
+      }
+
+      registeredEmail = email;
+      document.getElementById('reg-email-display').textContent = email;
+
+      // Move to step 2 (Email Confirmation)
+      document.getElementById('reg-step-1').classList.add('hidden');
+      document.getElementById('reg-step-2').classList.remove('hidden');
+      setRegStep(2);
+
+      UI.toast('Check your email for a confirmation link!', 'success');
+    }
+
+    // ---- Go to step 3 ----
+    async function goToRegStep3() {
+      // If site is public, skip beta code step and go to login
+      siteMode = await Auth.getSiteMode();
+      if (siteMode === 'public') {
+        UI.toast('Account confirmed! Sign in to continue.', 'success');
+        switchTab('login');
+        return;
+      }
+
+      document.getElementById('reg-step-2').classList.add('hidden');
+      document.getElementById('reg-step-3').classList.remove('hidden');
+      setRegStep(3);
+    }
+
+    // ---- Registration Beta Code ----
+    async function handleRegBetaCode() {
+      const code = document.getElementById('reg-beta-code').value;
+      const btn = document.querySelector('#reg-step-3 .ps-btn');
+
+      if (!code || code.length < 8) {
+        UI.toast('Enter a valid code (e.g. ABCD-1234)', 'error');
+        return;
+      }
+
+      // If email confirmation was skipped, we already have their user ID
+      if (typeof pendingUserId !== 'undefined' && pendingUserId) {
+        UI.setLoading(btn, true, 'VERIFYING...');
+
+        const result = await Auth.validateBetaCode(code, pendingUserId);
+        UI.setLoading(btn, false, 'COMPLETE REGISTRATION →');
+
+        if (result.success) {
+          UI.toast('Code accepted! Welcome to Peak Society.', 'success');
+          setTimeout(() => {
+            window.location.href = '/pages/roadmap.html';
+          }, 1000);
+        } else {
+          UI.toast(result.error || 'Invalid beta code', 'error');
+        }
+        return;
+      }
+
+      // Fallback for when email confirmation is enabled and they haven't clicked the link yet
+      UI.toast('Code saved! Please sign in to activate your access.', 'info', 4000);
+
+      // Store beta code temporarily for post-login use
+      sessionStorage.setItem('pending_beta_code', code.trim().toUpperCase());
+
+      setTimeout(() => {
+        switchTab('login');
+        if (registeredEmail) {
+          document.getElementById('login-email').value = registeredEmail;
+        }
+      }, 1500);
+    }
+
+    function setRegStep(n) {
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById(`dot-${i}`);
+        if (dot) {
+          dot.classList.toggle('active', i <= n);
+        }
+      }
+    }
+
+    async function resendConfirmation() {
+      if (!registeredEmail) return;
+      const { error } = await db.auth.resend({ type: 'signup', email: registeredEmail });
+      if (error) {
+        UI.toast('Could not resend. Try again later.', 'error');
+      } else {
+        UI.toast('Confirmation email resent!', 'success');
+      }
+    }
+
+    // Handle pending beta code from registration flow
+    (async () => {
+      const pendingCode = sessionStorage.getItem('pending_beta_code');
+      if (pendingCode) {
+        const session = await Auth.getSession();
+        if (session) {
+          const result = await Auth.validateBetaCode(pendingCode, session.user.id);
+          sessionStorage.removeItem('pending_beta_code');
+          if (result.success) {
+            window.location.href = '/pages/roadmap.html';
+          }
+        }
+      }
+    })();
+
+    // Magic Cross-Tab Sync: If user verifies email in a new tab, advance the old tab!
+    db.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        pendingUserId = session.user.id;
+        // If they are staring at Step 2 (Check Inbox), advance them immediately!
+        const step2 = document.getElementById('reg-step-2');
+        if (step2 && !step2.classList.contains('hidden')) {
+          goToRegStep3();
+        }
+        // Also, if they are on the login page but just got a session synced, refresh or redirect
+        if (currentTab === 'login' && !document.getElementById('beta-code-section').classList.contains('hidden')) {
+          // Already handled by init or other logic
+        }
+      }
+    });
+
+
+    // ============================================================
+    // 3D CANVAS BACKGROUND - Particle field with orbital rings
+    // ============================================================
+    (function () {
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+
+      let W, H, particles = [], rings = [], mouse = { x: 0, y: 0 };
+      let animId;
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+
+      class Particle {
+        constructor() { this.reset(); }
+        reset() {
+          this.x = Math.random() * W;
+          this.y = Math.random() * H;
+          this.z = Math.random() * 1200 + 200;
+          this.r = Math.random() * 1.2 + 0.2;
+          this.speed = Math.random() * 0.15 + 0.03;
+          this.opacity = Math.random() * 0.4 + 0.05;
+        }
+        update() {
+          this.z -= this.speed;
+          if (this.z <= 0) this.reset();
+        }
+        project() {
+          const fov = 600;
+          const scale = fov / (fov + this.z);
+          return {
+            x: (this.x - W / 2) * scale + W / 2,
+            y: (this.y - H / 2) * scale + H / 2,
+            scale,
+            opacity: this.opacity * scale
+          };
+        }
+        draw() {
+          const p = this.project();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, this.r * p.scale, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255,255,255,${p.opacity})`;
+          ctx.fill();
+        }
+      }
+
+      class Ring {
+        constructor(i) {
+          this.index = i;
+          this.angle = 0;
+          this.speed = (0.0002 + i * 0.0001) * (i % 2 === 0 ? 1 : -1);
+          this.tilt = (i * 22) * Math.PI / 180;
+          this.radius = 180 + i * 90;
+          this.opacity = 0.04 - i * 0.004;
+          this.segments = 80;
+        }
+        update() {
+          this.angle += this.speed;
+        }
+        draw(cx, cy) {
+          ctx.beginPath();
+          for (let s = 0; s <= this.segments; s++) {
+            const a = (s / this.segments) * Math.PI * 2 + this.angle;
+            const ex = Math.cos(a) * this.radius;
+            const ey = Math.sin(a) * this.radius * Math.cos(this.tilt);
+            if (s === 0) ctx.moveTo(cx + ex, cy + ey);
+            else ctx.lineTo(cx + ex, cy + ey);
+          }
+          ctx.strokeStyle = `rgba(255,255,255,${this.opacity})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+
+      function init() {
+        resize();
+        particles = Array.from({ length: 180 }, () => new Particle());
+        rings = Array.from({ length: 5 }, (_, i) => new Ring(i));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Gradient background
+        const grad = ctx.createRadialGradient(W * 0.35, H * 0.5, 0, W * 0.35, H * 0.5, W * 0.8);
+        grad.addColorStop(0, 'rgba(18,18,18,1)');
+        grad.addColorStop(1, 'rgba(0,0,0,1)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle mouse-reactive glow
+        const mx = mouse.x || W * 0.3;
+        const my = mouse.y || H * 0.5;
+        const glow = ctx.createRadialGradient(mx, my, 0, mx, my, 400);
+        glow.addColorStop(0, 'rgba(255,255,255,0.025)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Rings (centered on left panel)
+        const cx = W * 0.35;
+        const cy = H * 0.5;
+        rings.forEach(r => { r.update(); r.draw(cx, cy); });
+
+        // Particles
+        particles.forEach(p => { p.update(); p.draw(); });
+
+        animId = requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', () => { resize(); });
+      window.addEventListener('mousemove', e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      init();
+      draw();
+    })();
+  </script>
+</body>
+
+</html>
